@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>CDriveMigrator.Helper</RootNamespace>
+    <AssemblyName>CDriveMigrator.Helper</AssemblyName>
+    <!-- 标准 UAC manifest：requireAdministrator。只在用户确认迁移时由主程序启动，执行完即退出，不常驻、不注册服务。 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\CDriveMigrator\Assets\app.ico</ApplicationIcon>
+    <AssemblyTitle>C盘迁移助手 - 管理员操作组件</AssemblyTitle>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <!-- 独立运行（self-contained）：指定 RID 发布时默认自包含，目标机无需安装 .NET 运行时。
+       显式传 self-contained=false 可改为框架依赖。保持常规多文件形态（不单文件/不压缩/不裁剪），见 README 防误报一节。 -->
+  <PropertyGroup>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <SelfContained Condition="'$(RuntimeIdentifier)' != '' and '$(SelfContained)' == ''">true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishReadyToRun>false</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CDriveMigrator.Core\CDriveMigrator.Core.csproj" />
+  </ItemGroup>
+</Project>

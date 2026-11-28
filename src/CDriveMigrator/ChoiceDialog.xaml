@@ -1,0 +1,21 @@
+<Window x:Class="CDriveMigrator.ChoiceDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="确认" Height="380" Width="680" MinHeight="220" MinWidth="440"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Icon="pack://application:,,,/Assets/app.ico"
+        FontFamily="Microsoft YaHei UI" FontSize="13"
+        ResizeMode="CanResize" Background="White">
+    <DockPanel Margin="14">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Foreground="#555" TextTrimming="CharacterEllipsis" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="DiffButton" Content="查看差异" Click="Diff_Click" Padding="12,4" Margin="0,0,8,0" MinHeight="28" MinWidth="88" />
+                <Button Content="是" Click="Yes_Click" Padding="12,4" Margin="0,0,8,0" MinHeight="28" MinWidth="88" />
+                <Button Content="否" IsDefault="True" IsCancel="True" Click="No_Click" Padding="12,4" MinHeight="28" MinWidth="88" />
+            </StackPanel>
+        </DockPanel>
+        <TextBox x:Name="BodyBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                 VerticalScrollBarVisibility="Auto" BorderBrush="#CCC" Padding="8" VerticalContentAlignment="Top" />
+    </DockPanel>
+</Window>

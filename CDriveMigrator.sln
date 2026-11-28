@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{7BB84D0D-6370-45E7-9515-A097BAE242FE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CDriveMigrator.Core", "src\CDriveMigrator.Core\CDriveMigrator.Core.csproj", "{0EEC9775-679B-4C7F-ACA1-FBC7645E0D97}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CDriveMigrator.Helper", "src\CDriveMigrator.Helper\CDriveMigrator.Helper.csproj", "{DE26EAC6-39E6-4925-8B16-AB5AE742932D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CDriveMigrator", "src\CDriveMigrator\CDriveMigrator.csproj", "{6DEF5940-4836-4AC7-B9A6-53F82C5E14AD}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{6866A30A-9B20-4228-B607-F755852E7462}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CDriveMigrator.Core.Tests", "tests\CDriveMigrator.Core.Tests\CDriveMigrator.Core.Tests.csproj", "{06B1D077-1281-407E-84F9-45C327EB4436}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0EEC9775-679B-4C7F-ACA1-FBC7645E0D97}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0EEC9775-679B-4C7F-ACA1-FBC7645E0D97}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0EEC9775-679B-4C7F-ACA1-FBC7645E0D97}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0EEC9775-679B-4C7F-ACA1-FBC7645E0D97}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DE26EAC6-39E6-4925-8B16-AB5AE742932D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DE26EAC6-39E6-4925-8B16-AB5AE742932D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DE26EAC6-39E6-4925-8B16-AB5AE742932D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DE26EAC6-39E6-4925-8B16-AB5AE742932D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6DEF5940-4836-4AC7-B9A6-53F82C5E14AD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6DEF5940-4836-4AC7-B9A6-53F82C5E14AD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6DEF5940-4836-4AC7-B9A6-53F82C5E14AD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6DEF5940-4836-4AC7-B9A6-53F82C5E14AD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{06B1D077-1281-407E-84F9-45C327EB4436}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{06B1D077-1281-407E-84F9-45C327EB4436}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{06B1D077-1281-407E-84F9-45C327EB4436}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{06B1D077-1281-407E-84F9-45C327EB4436}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{0EEC9775-679B-4C7F-ACA1-FBC7645E0D97} = {7BB84D0D-6370-45E7-9515-A097BAE242FE}
+		{DE26EAC6-39E6-4925-8B16-AB5AE742932D} = {7BB84D0D-6370-45E7-9515-A097BAE242FE}
+		{6DEF5940-4836-4AC7-B9A6-53F82C5E14AD} = {7BB84D0D-6370-45E7-9515-A097BAE242FE}
+		{06B1D077-1281-407E-84F9-45C327EB4436} = {6866A30A-9B20-4228-B607-F755852E7462}
+	EndGlobalSection
+EndGlobal
