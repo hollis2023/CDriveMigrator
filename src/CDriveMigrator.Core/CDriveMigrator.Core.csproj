@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- 纯 net8.0：规则/计划/回滚模型可在 Linux 上做单元测试；Windows 专属实现用 [SupportedOSPlatform] 标注 -->
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>CDriveMigrator.Core</RootNamespace>
+    <AssemblyName>CDriveMigrator.Core</AssemblyName>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CDriveMigrator.Core.Tests" />
+  </ItemGroup>
+</Project>

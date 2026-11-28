@@ -1,0 +1,359 @@
+<Window x:Class="CDriveMigrator.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="C盘迁移助手 v0.1.9（MVP）" Height="760" Width="1200" MinHeight="560" MinWidth="900"
+        Icon="pack://application:,,,/Assets/app.ico" WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="13">
+    <Window.Resources>
+        <Style x:Key="HintText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#555" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style x:Key="SelectablePathBox" TargetType="TextBox">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Setter Property="IsUndoEnabled" Value="False" />
+            <Setter Property="Cursor" Value="IBeam" />
+            <Setter Property="Focusable" Value="True" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+            <EventSetter Event="PreviewMouseDown" Handler="PathCell_PreviewMouseDown" />
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="10">
+        <!-- 顶部：签名/权限/免责声明 -->
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Border Background="#FFF4E5" BorderBrush="#F0B35A" BorderThickness="1" Padding="8" CornerRadius="3"
+                    Visibility="{Binding IsUnsigned, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding SignatureText}" TextWrapping="Wrap" />
+            </Border>
+            <Border Background="#E8F5E9" BorderBrush="#81C784" BorderThickness="1" Padding="8" CornerRadius="3"
+                    Visibility="{Binding IsSigned, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding SignatureText}" TextWrapping="Wrap" />
+            </Border>
+            <DockPanel Margin="0,6,0,0">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding IsElevatedText}" Foreground="Gray" />
+                <TextBlock Text="{Binding DriveSummary}" FontWeight="SemiBold" />
+            </DockPanel>
+            <TextBlock Margin="0,4,0,0" Foreground="#555" TextWrapping="Wrap"
+                       Text="免责声明：迁移会改变程序文件的物理位置。本工具在每一步都会校验并在失败时回滚，但无法保证所有第三方程序都兼容。请先备份重要数据，并在确认程序正常后再删除备份。" />
+        </StackPanel>
+
+        <!-- 底部状态栏 -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <ProgressBar DockPanel.Dock="Right" Width="240" Height="14" Maximum="{Binding ProgressMax}" Value="{Binding Progress}"
+                         IsIndeterminate="{Binding IsBusy}" />
+            <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+        </DockPanel>
+
+        <TabControl>
+            <!-- 1. 扫描 -->
+            <TabItem Header="① 扫描">
+                <DockPanel Margin="6">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <TextBlock Text="最小大小(MB)：" VerticalAlignment="Center" />
+                        <TextBox Width="60" Text="{Binding MinSizeMb, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0" VerticalAlignment="Center" />
+                        <CheckBox Content="包含注册表已安装程序" IsChecked="{Binding IncludeInstalledPrograms}" />
+                        <CheckBox Content="显示&quot;不迁&quot;项目" IsChecked="{Binding ShowDoNotMigrate}" />
+                        <Button Content="开始扫描" Command="{Binding ScanCommand}" />
+                        <Button Content="取消" Command="{Binding CancelScanCommand}" />
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource HintText}"
+                               Text="列表中的路径可选中复制。右键可复制源路径，或在资源管理器中打开。Ctrl+C 复制所选行的源路径；若路径单元格内已选中文字，则只复制该文字。" />
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                        <TextBlock Text="迁移目标根目录：" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Content="加入迁移计划 →" Command="{Binding AddToPlanCommand}" Margin="8,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="浏览…" Command="{Binding BrowseTargetCommand}" />
+                        <Button DockPanel.Dock="Right" Content="在资源管理器中打开" Command="{Binding OpenTargetRootCommand}" />
+                        <Button DockPanel.Dock="Right" Content="复制" Command="{Binding CopyTargetRootCommand}" />
+                        <TextBox Text="{Binding TargetRoot, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    </DockPanel>
+                    <DataGrid ItemsSource="{Binding ScanItems}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Extended"
+                              PreviewKeyDown="PathGrid_PreviewKeyDown" PreviewMouseRightButtonDown="PathGrid_PreviewMouseRightButtonDown">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="复制源路径" Command="{Binding CopySourcePathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制目标路径" Command="{Binding CopyTargetPathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制源和目标" Command="{Binding CopySourceAndTargetCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <Separator />
+                                <MenuItem Header="在资源管理器中打开源" Command="{Binding OpenSourceInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="在资源管理器中打开目标" Command="{Binding OpenTargetInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="选" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="36" />
+                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" IsReadOnly="True" Width="180" />
+                            <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" IsReadOnly="True" Width="90" SortMemberPath="Bytes" />
+                            <DataGridTextColumn Header="风险" Binding="{Binding RiskText}" IsReadOnly="True" Width="50" SortMemberPath="Risk" />
+                            <DataGridTextColumn Header="类型" Binding="{Binding KindText}" IsReadOnly="True" Width="110" />
+                            <DataGridTemplateColumn Header="路径" Width="300" SortMemberPath="Path">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path, Mode=OneWay}" Style="{StaticResource SelectablePathBox}" ToolTip="{Binding Path}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="官方方式" Width="80">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="查看" Padding="4,0" Margin="0" MinHeight="20"
+                                                Visibility="{Binding HasHint, Converter={StaticResource BoolToVis}}"
+                                                Command="{Binding DataContext.OpenHintCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="原因" Binding="{Binding Reasons}" IsReadOnly="True" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 2. 迁移计划 -->
+            <TabItem Header="② 迁移计划">
+                <DockPanel Margin="6">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <CheckBox Content="允许请求关闭占用程序" IsChecked="{Binding AllowCloseProcesses}" />
+                        <CheckBox Content="关闭超时后强制结束（可能丢失未保存数据）" IsChecked="{Binding AllowForceKill}" />
+                        <CheckBox Content="迁移前临时停止相关 Windows 服务（如 WPS 云服务；完成后尝试恢复）" IsChecked="{Binding AllowStopRelatedServices}" />
+                        <CheckBox Content="成功后立即删除 C 盘备份" IsChecked="{Binding DeleteBackupOnSuccess}" />
+                        <CheckBox Content="顶层目录被锁时自动改为迁移子目录" IsChecked="{Binding AllowSubfolderFallback}" />
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource HintText}"
+                               Text="路径列可选中复制。右键可复制源/目标路径（多选时一行一项；「复制源和目标」格式为 源 -&gt; 目标），或在资源管理器中打开。Ctrl+C 复制所选行（有目标时为「源 + Tab + 目标」）；路径单元格内若已选中文字，则只复制该文字。源路径若是联接，打开时进入该文件夹本身。" />
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                        <Button Content="重新校验" Command="{Binding ValidatePlanCommand}" />
+                        <Button Content="移除选中" Command="{Binding RemoveFromPlanCommand}" />
+                        <Button Content="一键执行低风险项" Command="{Binding RunLowRiskCommand}" FontWeight="SemiBold" />
+                        <Button Content="逐项确认执行选中项" Command="{Binding RunSelectedCommand}" />
+                        <TextBlock VerticalAlignment="Center" Foreground="Gray" TextWrapping="Wrap"
+                                   Text="一键只执行低风险项；中/高风险项会逐个弹窗确认（高风险需二次确认）。" />
+                    </WrapPanel>
+                    <DataGrid ItemsSource="{Binding PlanItems}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column"
+                              SelectionMode="Extended" GridLinesVisibility="Horizontal"
+                              PreviewKeyDown="PathGrid_PreviewKeyDown" PreviewMouseRightButtonDown="PathGrid_PreviewMouseRightButtonDown">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="复制源路径" Command="{Binding CopySourcePathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制目标路径" Command="{Binding CopyTargetPathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制源和目标" Command="{Binding CopySourceAndTargetCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <Separator />
+                                <MenuItem Header="在资源管理器中打开源" Command="{Binding OpenSourceInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="在资源管理器中打开目标" Command="{Binding OpenTargetInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="选" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="36" />
+                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" IsReadOnly="True" Width="160" />
+                            <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" IsReadOnly="True" Width="80" />
+                            <DataGridTextColumn Header="风险" Binding="{Binding RiskText}" IsReadOnly="True" Width="50" />
+                            <DataGridTemplateColumn Header="源" Width="240" SortMemberPath="Source">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Source, Mode=OneWay}" Style="{StaticResource SelectablePathBox}" ToolTip="{Binding Source}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="目标" Width="240" SortMemberPath="Target">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Target, Mode=OneWay}" Style="{StaticResource SelectablePathBox}" ToolTip="{Binding Target}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="状态" Binding="{Binding Status}" IsReadOnly="True" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 3. 已迁移 -->
+            <TabItem Header="③ 已迁移 / 还原">
+                <DockPanel Margin="6">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource HintText}"
+                               Text="路径列可选中复制。右键可复制源/目标路径或在资源管理器中打开；也可复制备份路径。Ctrl+C 复制所选行（有目标时为「源 + Tab + 目标」）。源路径若是联接，打开时进入该文件夹本身。" />
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                        <Button Content="刷新" Command="{Binding RefreshRecordsCommand}" />
+                        <Button Content="删除选中项的 C 盘备份（释放空间）" Command="{Binding DeleteBackupCommand}" />
+                        <Button Content="还原选中项到 C 盘" Command="{Binding RestoreCommand}" />
+                        <CheckBox Content="还原后删除目标盘副本" IsChecked="{Binding DeleteTargetAfterRestore}" />
+                    </WrapPanel>
+                    <DataGrid ItemsSource="{Binding Records}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column"
+                              SelectionMode="Extended" GridLinesVisibility="Horizontal"
+                              PreviewKeyDown="PathGrid_PreviewKeyDown" PreviewMouseRightButtonDown="PathGrid_PreviewMouseRightButtonDown">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="复制源路径" Command="{Binding CopySourcePathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制目标路径" Command="{Binding CopyTargetPathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制源和目标" Command="{Binding CopySourceAndTargetCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制备份路径" Command="{Binding CopyBackupPathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <Separator />
+                                <MenuItem Header="在资源管理器中打开源" Command="{Binding OpenSourceInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="在资源管理器中打开目标" Command="{Binding OpenTargetInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="在资源管理器中打开备份" Command="{Binding OpenBackupInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <Separator />
+                                <MenuItem Header="查看差异（备份 vs 目标）" Command="{Binding ShowBackupDiffCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="选" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="36" />
+                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" IsReadOnly="True" Width="150" />
+                            <DataGridTextColumn Header="状态" Binding="{Binding StateText}" IsReadOnly="True" Width="160" />
+                            <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" IsReadOnly="True" Width="80" />
+                            <DataGridTextColumn Header="时间" Binding="{Binding When}" IsReadOnly="True" Width="120" />
+                            <DataGridTemplateColumn Header="原位置（联接）" Width="220" SortMemberPath="Source">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Source, Mode=OneWay}" Style="{StaticResource SelectablePathBox}" ToolTip="{Binding Source}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="新位置" Width="220" SortMemberPath="Target">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Target, Mode=OneWay}" Style="{StaticResource SelectablePathBox}" ToolTip="{Binding Target}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="C 盘备份" Width="*" SortMemberPath="Backup">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Backup, Mode=OneWay}" Style="{StaticResource SelectablePathBox}" ToolTip="{Binding Backup}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 4. 迁移备份（残留 *.cdm-backup-*，不作为迁移候选项） -->
+            <TabItem Header="④ 迁移备份">
+                <DockPanel Margin="6">
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding BackupReclaimableText}" FontWeight="SemiBold" Margin="0,0,0,4" TextWrapping="Wrap" />
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource HintText}"
+                               Text="本工具迁移时留下的 C 盘备份（目录名形如 原名.cdm-backup-时间戳）不会再出现在扫描列表中，避免被再次迁移。删除前会校验原路径是否为指向现有目标的联接，且目标体积不小于备份；未通过时会警告并需再次确认，可点「查看差异」看备份多出的是哪些文件夹。被资源管理器等占用的文件会登记为重启后自动删除（状态显示「重启后删除」）。路径列可选中复制，右键可复制或在资源管理器中打开。" />
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                        <Button Content="刷新" Command="{Binding RefreshBackupsCommand}" />
+                        <Button Content="查看差异" Command="{Binding ShowSelectedBackupDiffCommand}" ToolTip="对比勾选的备份与迁移目标：列出备份比目标多出来的文件夹、大小，以及是否属于缓存/更新类" />
+                        <Button Content="删除备份" Command="{Binding DeleteLeftoverBackupCommand}" FontWeight="SemiBold" />
+                    </WrapPanel>
+                    <DataGrid ItemsSource="{Binding BackupItems}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column"
+                              SelectionMode="Extended" GridLinesVisibility="Horizontal"
+                              PreviewKeyDown="PathGrid_PreviewKeyDown" PreviewMouseRightButtonDown="PathGrid_PreviewMouseRightButtonDown">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="复制源路径" Command="{Binding CopySourcePathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制目标路径" Command="{Binding CopyTargetPathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制源和目标" Command="{Binding CopySourceAndTargetCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="复制备份路径" Command="{Binding CopyBackupPathCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <Separator />
+                                <MenuItem Header="在资源管理器中打开源" Command="{Binding OpenSourceInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="在资源管理器中打开目标" Command="{Binding OpenTargetInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="在资源管理器中打开备份" Command="{Binding OpenBackupInExplorerCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <Separator />
+                                <MenuItem Header="查看差异（备份 vs 目标）" Command="{Binding ShowBackupDiffCommand}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="选" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="36" />
+                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" IsReadOnly="True" Width="140" />
+                            <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" IsReadOnly="True" Width="80" SortMemberPath="Bytes" />
+                            <DataGridTextColumn Header="时间戳" Binding="{Binding Stamp}" IsReadOnly="True" Width="130" />
+                            <DataGridTemplateColumn Header="备份路径" Width="240" SortMemberPath="Backup">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Backup, Mode=OneWay}" Style="{StaticResource SelectablePathBox}" ToolTip="{Binding Backup}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="原路径" Width="200" SortMemberPath="Source">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Source, Mode=OneWay}" Style="{StaticResource SelectablePathBox}" ToolTip="{Binding Source}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="目标" Width="200" SortMemberPath="Target">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Target, Mode=OneWay}" Style="{StaticResource SelectablePathBox}" ToolTip="{Binding Target}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="校验" Binding="{Binding StatusText}" IsReadOnly="True" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 5. 缓存清理 -->
+            <TabItem Header="⑤ 缓存清理">
+                <DockPanel Margin="6">
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                        <Button Content="预览可清理大小" Command="{Binding PreviewCleanupCommand}" />
+                        <Button Content="清理勾选项" Command="{Binding RunCleanupCommand}" FontWeight="SemiBold" />
+                    </WrapPanel>
+                    <Expander DockPanel.Dock="Bottom" Header="本工具不提供的清理项及原因" Margin="0,6,0,0">
+                        <TextBlock Text="{Binding NotOfferedText}" TextWrapping="Wrap" Margin="8" Foreground="#555" />
+                    </Expander>
+                    <DataGrid ItemsSource="{Binding CleanupItems}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="选" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="36" />
+                            <DataGridTextColumn Header="类别" Binding="{Binding Name}" IsReadOnly="True" Width="220" />
+                            <DataGridTextColumn Header="权限" Binding="{Binding AdminText}" IsReadOnly="True" Width="70" />
+                            <DataGridTextColumn Header="预览/结果" Binding="{Binding Preview}" IsReadOnly="True" Width="260" />
+                            <DataGridTextColumn Header="说明" Binding="{Binding Description}" IsReadOnly="True" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 6. 日志 -->
+            <TabItem Header="⑥ 日志">
+                <DockPanel Margin="6">
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                        <Button Content="打开日志文件夹" Command="{Binding OpenLogFolderCommand}" />
+                        <Button Content="打开数据文件夹（任务/记录）" Command="{Binding OpenDataFolderCommand}" />
+                    </WrapPanel>
+                    <TextBox x:Name="LogBox" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas, Microsoft YaHei UI"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"
+                             TextChanged="LogBox_TextChanged" />
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

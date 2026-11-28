@@ -1,0 +1,25 @@
+<Project>
+  <!-- 统一的版本与产品信息：完整的 VersionInfo 有助于降低杀软/SmartScreen 的"来源不明"判定 -->
+  <PropertyGroup>
+    <Product>C盘迁移助手 (CDriveMigrator)</Product>
+    <Company>CDriveMigrator Project</Company>
+    <Authors>CDriveMigrator Project</Authors>
+    <Copyright>Copyright © 2026 CDriveMigrator Project</Copyright>
+    <Description>Windows C 盘空间整理工具：扫描、目录联接迁移、安全缓存清理。</Description>
+    <VersionPrefix>0.1.9</VersionPrefix>
+    <Version>0.1.9</Version>
+    <AssemblyVersion>0.1.9.0</AssemblyVersion>
+    <FileVersion>0.1.9.0</FileVersion>
+    <InformationalVersion>0.1.9</InformationalVersion>
+    <NeutralLanguage>zh-CN</NeutralLanguage>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <!-- 允许在 Linux/macOS 上编译 net8.0-windows 目标（仅用于 CI 编译检查，运行仍需 Windows） -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- 自包含发布只带中文/英文的框架卫星资源，减小体积 -->
+    <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

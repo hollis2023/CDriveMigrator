@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>CDriveMigrator</RootNamespace>
+    <AssemblyName>CDriveMigrator</AssemblyName>
+    <AssemblyTitle>C盘迁移助手</AssemblyTitle>
+    <!-- 主程序以普通权限运行（asInvoker），只有执行迁移时才启动需要管理员的 Helper -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <!-- 独立运行（self-contained）：指定 RID 发布时默认自包含，目标机无需安装 .NET 运行时。
+       显式传 self-contained=false 可改为框架依赖。保持常规多文件形态（不单文件/不压缩/不裁剪），见 README 防误报一节。 -->
+  <PropertyGroup>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <SelfContained Condition="'$(RuntimeIdentifier)' != '' and '$(SelfContained)' == ''">true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <!-- SDK 的内置检查在"无 RID"上下文里评估 Helper，会误报 NETSDK1150；
+         我们通过 AdditionalProperties 显式传递 RID/SelfContained，并用下方 VerifyHelperSelfContained 目标自行校验 -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CDriveMigrator.Core\CDriveMigrator.Core.csproj" />
+    <!-- 引用 Helper 以便构建时把 CDriveMigrator.Helper.exe 一起复制到输出目录 -->
+    <!-- 发布指定 RID 时，把相同的 RID / 自包含设置显式传给 Helper，保证两个 exe 形态一致并输出到同一目录 -->
+    <ProjectReference Include="..\CDriveMigrator.Helper\CDriveMigrator.Helper.csproj"
+                      AdditionalProperties="RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained)"
+                      Condition="'$(RuntimeIdentifier)' != ''" />
+    <ProjectReference Include="..\CDriveMigrator.Helper\CDriveMigrator.Helper.csproj"
+                      Condition="'$(RuntimeIdentifier)' == ''" />
+  </ItemGroup>
+  <!-- 发布后自检：自包含发布时，Helper 也必须是自包含的，且与主程序位于同一目录 -->
+  <Target Name="VerifyHelperSelfContained" AfterTargets="Publish" Condition="'$(SelfContained)' == 'true'">
+    <PropertyGroup>
+      <_HelperRuntimeConfig>$(PublishDir)CDriveMigrator.Helper.runtimeconfig.json</_HelperRuntimeConfig>
+      <_HelperRuntimeConfigText Condition="Exists('$(_HelperRuntimeConfig)')">$([System.IO.File]::ReadAllText('$(_HelperRuntimeConfig)'))</_HelperRuntimeConfigText>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(PublishDir)CDriveMigrator.Helper.exe')" Text="发布目录缺少 CDriveMigrator.Helper.exe" />
+    <Error Condition="!Exists('$(PublishDir)hostfxr.dll') Or !Exists('$(PublishDir)coreclr.dll')" Text="自包含发布目录缺少 .NET 运行时文件（hostfxr.dll/coreclr.dll）" />
+    <Error Condition="!$(_HelperRuntimeConfigText.Contains('includedFrameworks'))" Text="CDriveMigrator.Helper 不是自包含发布（runtimeconfig 中没有 includedFrameworks）" />
+    <Message Importance="high" Text="自包含发布自检通过：$(PublishDir)" />
+  </Target>
+</Project>
