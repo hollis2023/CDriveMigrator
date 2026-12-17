@@ -86,6 +86,8 @@ public sealed class PlanValidator
             Err("S-NOT-SYSTEM-DRIVE", "源目录不在系统盘");
         if (!env.DirectoryExists(src)) Err("S-NOT-FOUND", "源目录不存在");
         else if (env.IsReparsePoint(src)) Err("S-IS-REPARSE", "源目录已经是联接/符号链接（可能已迁移）");
+        else if (ChromeCachePaths.Identify(src, _roots).HasValue && ChromeCachePaths.HasLinkedParent(src, env.IsReparsePoint))
+            Err("S-LINKED-PARENT", "Chrome 缓存的上级目录已经迁移或是链接，请在已有迁移记录中管理");
 
         // 目标
         var dstDrive = WinPath.GetDriveRoot(dst);

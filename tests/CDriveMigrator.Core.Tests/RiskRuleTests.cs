@@ -10,6 +10,17 @@ public class RiskRuleTests
     private static RiskRuleEngine Engine(params ServiceImage[] services) => new(Roots, new StaticServiceCatalog(services));
 
     [Theory]
+    [InlineData(@"Default\Cache", true)]
+    [InlineData(@"Profile 2\Service Worker\CacheStorage", true)]
+    [InlineData(@"Default\Network", false)]
+    [InlineData(@"Profile backup\Service Worker\CacheStorage", false)]
+    public void ChromeCacheRuleMatchesOnlyExpectedFolders(string path, bool classified)
+    {
+        var risk = Engine().Assess(WinPath.Combine(Roots.LocalAppData, @"Google\Chrome\User Data", path));
+        Assert.Equal(classified, risk.RuleIds.Contains("R-CHROME-CACHE"));
+    }
+
+    [Theory]
     // 不迁：系统与关键根目录
     [InlineData(@"C:\", RiskLevel.DoNotMigrate)]
     [InlineData(@"C:\Windows", RiskLevel.DoNotMigrate)]

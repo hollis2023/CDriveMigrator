@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="0.1.9.0" name="CDriveMigrator.Helper" type="win32" />
+  <assemblyIdentity version="0.1.13.0" name="CDriveMigrator.Helper" type="win32" />
   <description>CDriveMigrator elevated helper (copy / junction / rollback only)</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>

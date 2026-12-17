@@ -65,6 +65,11 @@ public sealed class Scanner
             Children(Path.Combine(_roots.LocalAppData, "Programs"), ScanItemKind.AppDataLocalFolder);
             Children(_roots.RoamingAppData, ScanItemKind.AppDataRoamingFolder);
             Children(_roots.LocalLow, ScanItemKind.AppDataLocalFolder);
+            foreach (var parent in ChromeCacheParents())
+            {
+                var candidate = Path.Combine(parent.Path, parent.ChildName);
+                if (Directory.Exists(candidate)) list.Add((candidate, ScanItemKind.AppDataLocalFolder));
+            }
         }
         if (options.IncludeProgramData)
             Children(_roots.ProgramData, ScanItemKind.ProgramDataFolder);
@@ -125,7 +130,12 @@ public sealed class Scanner
                     var risk = _rules.Assess(c.Path, stats, prog, isReparse);
                     results.Add(new ScanItem
                     {
-                        Name = prog?.DisplayName ?? Path.GetFileName(c.Path.TrimEnd('\\', '/')),
+                        Name = prog?.DisplayName ?? (ChromeCachePaths.Identify(c.Path, _roots) switch
+                        {
+                            ChromeCacheKind.Http => "Chrome 网页缓存",
+                            ChromeCacheKind.Website => "Chrome 网站缓存（Service Worker）",
+                            _ => Path.GetFileName(c.Path.TrimEnd('\\', '/')),
+                        }),
                         Path = c.Path,
                         Kind = prog != null ? ScanItemKind.InstalledProgram : c.Kind,
                         Stats = stats,
@@ -144,6 +154,33 @@ public sealed class Scanner
         await Task.WhenAll(tasks).ConfigureAwait(false);
 
         return results.OrderByDescending(r => r.Stats.TotalBytes).ToList();
+    }
+
+    public string? FindChromeUserDataLink()
+    {
+        var userData = ChromeCachePaths.UserData(_roots);
+        return DirectorySizer.IsReparsePoint(userData)
+            ? userData
+            : ChromeCachePaths.FindLinkedParent(userData, DirectorySizer.IsReparsePoint);
+    }
+
+    private IReadOnlyList<(string Path, string ChildName)> ChromeCacheParents()
+    {
+        var result = new List<(string, string)>();
+        var userData = ChromeCachePaths.UserData(_roots);
+        try
+        {
+            if (FindChromeUserDataLink() is not null || !Directory.Exists(userData)) return result;
+            foreach (var profile in Directory.EnumerateDirectories(userData))
+            {
+                if (!ChromeCachePaths.IsProfile(WinPath.GetName(profile)) || DirectorySizer.IsReparsePoint(profile)) continue;
+                result.Add((profile, "Cache"));
+                var serviceWorker = Path.Combine(profile, "Service Worker");
+                if (!DirectorySizer.IsReparsePoint(serviceWorker)) result.Add((serviceWorker, "CacheStorage"));
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { }
+        return result;
     }
 
     /// <summary>枚举与扫描范围相同的、名称符合 .cdm-backup- 规则的残留备份目录（不计入迁移候选）。</summary>
@@ -172,6 +209,7 @@ public sealed class Scanner
             Children(Path.Combine(_roots.LocalAppData, "Programs"));
             Children(_roots.RoamingAppData);
             Children(_roots.LocalLow);
+            foreach (var parent in ChromeCacheParents()) Children(parent.Path);
         }
         if (options.IncludeProgramData)
             Children(_roots.ProgramData);

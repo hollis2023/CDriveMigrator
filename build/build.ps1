@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   构建、测试并发布 CDriveMigrator（Windows）。默认输出"独立运行"包：自包含 .NET 运行时，目标机无需安装 .NET 或任何其他组件。
 
@@ -34,7 +34,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-[xml]$props = Get-Content (Join-Path $root "Directory.Build.props")
+[xml]$props = Get-Content -LiteralPath (Join-Path $root "Directory.Build.props") -Raw -Encoding UTF8
 $version = ($props.Project.PropertyGroup | Where-Object { $_.VersionPrefix } | Select-Object -First 1).VersionPrefix
 $selfContained = -not $FrameworkDependent
 $mode = if ($selfContained) { "自包含（免装 .NET）" } else { "框架依赖（需 .NET 8 Desktop Runtime）" }

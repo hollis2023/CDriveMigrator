@@ -159,6 +159,14 @@ public sealed class RiskRuleEngine
 
     private void ClassifyUserProfile(string p, Accumulator acc)
     {
+        var chromeCache = ChromeCachePaths.Identify(p, _roots);
+        if (chromeCache.HasValue)
+        {
+            var label = chromeCache == ChromeCacheKind.Website ? "Chrome 网站缓存（可能包含离线内容）" : "Chrome 网页缓存";
+            acc.Base(RiskLevel.Medium, "R-CHROME-CACHE", $"{label}：完全退出 Chrome 和 Chrome 网页应用后，单独确认迁移");
+            return;
+        }
+
         // 已知低风险缓存（最具体，先判断）
         foreach (var (baseName, cacheRel, label) in RiskKeywords.LowRiskCaches)
         {

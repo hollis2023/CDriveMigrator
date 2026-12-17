@@ -1,7 +1,7 @@
 <Window x:Class="CDriveMigrator.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="C盘迁移助手 v0.1.9（MVP）" Height="760" Width="1200" MinHeight="560" MinWidth="900"
+        Title="C盘迁移助手 v0.1.13（MVP）" Height="760" Width="1200" MinHeight="560" MinWidth="900"
         Icon="pack://application:,,,/Assets/app.ico" WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="13">
     <Window.Resources>
         <Style x:Key="HintText" TargetType="TextBlock">
@@ -66,6 +66,17 @@
                     </WrapPanel>
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource HintText}"
                                Text="列表中的路径可选中复制。右键可复制源路径，或在资源管理器中打开。Ctrl+C 复制所选行的源路径；若路径单元格内已选中文字，则只复制该文字。" />
+                    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Text="{Binding ChromeScanHint}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource HintText}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ChromeScanHint}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
                         <TextBlock Text="迁移目标根目录：" VerticalAlignment="Center" />
                         <Button DockPanel.Dock="Right" Content="加入迁移计划 →" Command="{Binding AddToPlanCommand}" Margin="8,0,0,0" />
@@ -352,6 +363,39 @@
                     <TextBox x:Name="LogBox" Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas, Microsoft YaHei UI"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"
                              TextChanged="LogBox_TextChanged" />
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="⑦ CPU 与内存">
+                <DockPanel Margin="6">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <WrapPanel>
+                            <Button x:Name="ResourceRefresh" Content="测量当前占用" Click="ResourceRefresh_Click" />
+                            <Button x:Name="ResourceSelectClosable" Content="一键勾选可关闭应用" Click="ResourceSelectClosable_Click" IsEnabled="False" />
+                            <Button x:Name="ResourceOptimize" Content="关闭所选应用" Click="ResourceOptimize_Click" IsEnabled="False" FontWeight="SemiBold" />
+                            <TextBlock x:Name="ResourceSelectionCount" Text="已勾选 0 项" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        </WrapPanel>
+                        <TextBlock Text="测量后可一键勾选，也可逐项取消。保存工作后，点击「关闭所选应用」并确认。" TextWrapping="Wrap" Margin="0,4" />
+                        <TextBlock x:Name="ResourceStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                    <DataGrid x:Name="ResourceGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="勾选" Width="52">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  IsEnabled="{Binding CanClose}" Click="ResourceCheck_Click"
+                                                  AutomationProperties.Name="{Binding Name}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="进程组" Binding="{Binding Name}" Width="150" />
+                            <DataGridTextColumn Header="进程数" Binding="{Binding Count}" Width="70" />
+                            <DataGridTextColumn Header="CPU 占用" Binding="{Binding CpuPercent, StringFormat={}{0:F1}%}" Width="90" />
+                            <DataGridTextColumn Header="私有提交内存 MiB" Binding="{Binding PrivateMiB, StringFormat={}{0:F0}}" Width="135" />
+                            <DataGridTextColumn Header="关闭建议" Binding="{Binding Advice}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </DockPanel>
             </TabItem>
         </TabControl>

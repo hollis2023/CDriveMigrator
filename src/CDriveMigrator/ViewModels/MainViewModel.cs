@@ -208,12 +208,15 @@ public sealed class MainViewModel : ObservableObject, ILog
     // ---------------- 扫描 ----------------
 
     private List<ScanItemViewModel> _allScanItems = new();
+    private string? _chromeScanHint;
+    public string? ChromeScanHint { get => _chromeScanHint; private set => Set(ref _chromeScanHint, value); }
 
     private async Task ScanAsync()
     {
         IsBusy = true;
         _scanCts = new CancellationTokenSource();
         ScanItems.Clear();
+        ChromeScanHint = null;
         Status = "正在扫描……（只读，不会修改任何文件）";
         Info("开始扫描");
         try
@@ -230,6 +233,12 @@ public sealed class MainViewModel : ObservableObject, ILog
                 MinBytes = MinSizeMb * 1024L * 1024,
                 IncludeInstalledPrograms = IncludeInstalledPrograms,
             }, progress, _scanCts.Token);
+            if (scanner.FindChromeUserDataLink() is { } chromeLink)
+            {
+                var target = Scanner.TryReadJunctionTarget(chromeLink);
+                var location = target is null ? chromeLink : $"{chromeLink} → {target}";
+                ChromeScanHint = $"Chrome 缓存已跳过。检测到目录联接或符号链接（{location}）。若由本工具迁移，可在「已迁移 / 还原」查看记录。";
+            }
             // 隐藏本工具已成功迁移且联接仍完好的项；曾迁移但路径被重建的予以标注
             var records = _recordStore.Load();
             var filtered = MigratedScanFilter.Apply(items, records);

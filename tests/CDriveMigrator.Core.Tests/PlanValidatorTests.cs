@@ -50,6 +50,20 @@ public class PlanValidatorTests
     private static IEnumerable<string> Codes(PlanValidationResult r) => r.Issues.Where(i => i.Severity == IssueSeverity.Error).Select(i => i.Code);
 
     [Fact]
+    public void ChromeWebsiteCache_RequiresConfirmationAndRejectsLinkedParent()
+    {
+        var (validator, env) = Setup();
+        const string profile = @"C:\Users\alice\AppData\Local\Google\Chrome\User Data\Profile 2";
+        const string cache = profile + @"\Service Worker\CacheStorage";
+        env.Dirs.Add(cache);
+        var confirmed = Item(cache, risk: RiskLevel.Medium, confirmed: true);
+        Assert.True(validator.Validate(Plan(ExecutionMode.Individual, confirmed), env).IsValid);
+        Assert.Contains("M-ONECLICK-LOW-ONLY", Codes(validator.Validate(Plan(ExecutionMode.OneClickLowRisk, confirmed), env)));
+        env.Reparse.Add(profile);
+        Assert.Contains("S-LINKED-PARENT", Codes(validator.Validate(Plan(ExecutionMode.Individual, confirmed), env)));
+    }
+
+    [Fact]
     public void ValidLowRiskItem_Passes()
     {
         var (v, env) = Setup();

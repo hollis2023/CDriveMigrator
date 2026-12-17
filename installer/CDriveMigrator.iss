@@ -13,7 +13,7 @@
   #define Arch "x64"
 #endif
 #ifndef AppVersion
-  #define AppVersion "0.1.9"
+  #define AppVersion "0.1.13"
 #endif
 #define AppName "C盘迁移助手"
 #define AppPublisher "CDriveMigrator Project"
