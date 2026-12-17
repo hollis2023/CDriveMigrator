@@ -1,4 +1,4 @@
-# C盘迁移助手（CDriveMigrator）v0.1.9 MVP
+# C盘迁移助手（CDriveMigrator）v0.1.12 MVP
 
 Windows 桌面端（WPF）本机工具：**扫描** C 盘大目录与已安装程序并标注风险 → 用**目录联接（junction）安全迁移**到其他盘 → **安全缓存清理**。
 所有操作都在用户自己的 Windows 电脑上、在 GUI 中由用户确认后执行；没有后端服务，不联网。
@@ -7,12 +7,24 @@ Windows 桌面端（WPF）本机工具：**扫描** C 盘大目录与已安装�
 > 用户拿到安装包或便携 zip 后，**不需要**安装 .NET Desktop Runtime、VC++ 运行库或任何其他组件，Windows 10 1809+ / Windows 11 上直接运行。代价是体积更大（约 150–160 MB 解压后，zip 约 62 MB）。
 
 > **状态说明（请务必阅读）**
-> - 本版本的源码在 Linux 上完成了**编译**（含 WPF 与 Helper，通过 `EnableWindowsTargeting`）、**Core 单元测试（316 项通过）**，以及 `dotnet publish -r win-x64 / win-arm64` **自包含发布**（产物结构与 PE 架构已检查）。
-> - **尚未在真实 Windows GUI 上实测**。robocopy / mklink / UAC / Restart Manager / WinVerifyTrust 等 Windows 专属路径只经过代码审查，没有运行验证。首次使用请在虚拟机或测试机上用不重要的目录（例如 `%USERPROFILE%\.gradle`）验证。
+> - v0.1.10 在 Windows 上通过了 387 项 Core 单元测试，包含 Chrome 缓存识别、单项确认以及拒绝从已联接的上级目录继续迁移。
+> - 新增的 Chrome 缓存在 Windows 界面中的实际迁移与还原仍待验收。首次验证可在测试环境使用可重建的缓存目录。
 
 ---
 
 ## 1. 功能清单（MVP 已实现）
+
+### CPU 与内存
+
+若要为虚拟机释放资源，打开「CPU 与内存」，点「测量当前占用」。保存工作后，选中标为可关闭的应用，按 Ctrl 可多选，随后点「一键优化所选应用」。页面会显示发送关闭请求的数量、退出情况，以及操作前后的可用物理内存和整机 CPU。私有提交内存用于比较占用，释放量以实际物理内存变化为准。
+
+### Chrome 缓存迁移
+
+如果 Chrome 的用户数据目录或上级目录已改为联接，扫描页会显示跳过原因和联接目标。可在「已迁移 / 还原」查看本工具的迁移记录。
+
+在「扫描」中勾选 AppData。默认配置和编号配置中的「Chrome 网页缓存」及「Chrome 网站缓存（Service Worker）」会按当前大小阈值单独列出。需要查看较小项目时可调低阈值。
+
+正常退出 Chrome 和用 Chrome 打开的网页应用后，选择具体缓存目录，按中风险项目逐个确认。程序沿用原有迁移备份和还原流程。上级目录已经链接到其他位置时，可在「已迁移」中管理。清理页仍使用原来的缓存清理范围。
 
 | 模块 | 已实现 |
 |---|---|
@@ -101,8 +113,8 @@ dotnet build -c Debug
 | 产物 | 路径 | 大小（参考） | 说明 |
 |---|---|---|---|
 | 自包含发布目录 | `out\win-x64\app\` | 约 147 MB，约 250 个文件 | 主程序 + Helper + .NET 8/WPF 运行时在同一目录 |
-| 便携包 | `out\CDriveMigrator-0.1.9-win-x64-portable.zip` | 约 62 MB | 普通 zip（非自解压），解压后双击 `CDriveMigrator.exe` |
-| 安装包 | `out\installer\CDriveMigrator-Setup-0.1.9-win-x64.exe` | 预计略小于 zip（lzma2，未在 Linux 上生成） | 安装到 `C:\Program Files\CDriveMigrator` |
+| 便携包 | `out\CDriveMigrator-0.1.12-win-x64-portable.zip` | 约 62 MB | 普通 zip（非自解压），解压后双击 `CDriveMigrator.exe` |
+| 安装包 | `out\installer\CDriveMigrator-Setup-0.1.12-win-x64.exe` | 预计略小于 zip（lzma2，未在 Linux 上生成） | 安装到 `C:\Program Files\CDriveMigrator` |
 | ARM64 | `out\win-arm64\app\` | 约 161 MB | 同上，ARM64 原生 |
 
 `build.ps1` 发布后会自检：两个 exe 在同一目录；`hostfxr.dll / hostpolicy.dll / coreclr.dll / PresentationFramework.dll / wpfgfx_cor3.dll` 存在；两个 `*.runtimeconfig.json` 都是自包含配置（含 `includedFrameworks`）。主程序项目里也有同样的 MSBuild 自检目标 `VerifyHelperSelfContained`。
