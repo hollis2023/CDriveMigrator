@@ -66,6 +66,22 @@ public partial class MainWindow
         ResourceSelectionCount.Text = $"已勾选 {count} 项";
     }
 
+    private async void ResourceRelease_Click(object sender, RoutedEventArgs e)
+    {
+        await RunResourceAction(async () =>
+        {
+            var before = await MeasureResources();
+            var targets = before.Rows.SelectMany(row => row.Targets).ToArray();
+            if (targets.Length == 0)
+            {
+                ShowResourceSample(before);
+                ResourceStatus.Text += "\n没有可正常关闭的应用窗口。";
+                return;
+            }
+            await CloseResourceApps(before, targets);
+        });
+    }
+
     private async void ResourceOptimize_Click(object sender, RoutedEventArgs e)
     {
         if (_resourceActionRunning) return;
@@ -78,23 +94,31 @@ public partial class MainWindow
         await RunResourceAction(async () =>
         {
             var before = await MeasureResources();
-            int sent = targets.Count(TryCloseResourceWindow);
-            DateTime deadline = DateTime.UtcNow.AddSeconds(4);
-            while (DateTime.UtcNow < deadline && targets.Any(IsSameResourceProcess)) await Task.Delay(250);
-            int exited = targets.Count(item => !IsSameResourceProcess(item));
-            var after = await MeasureResources();
-            ShowResourceSample(after);
-            ResourceStatus.Text += $"\n已发送 {sent} 个关闭请求，{exited}/{targets.Length} 个已退出。" +
-                $" 可用内存 {AsGiB(before.AvailableBytes):F2} → {AsGiB(after.AvailableBytes):F2} GiB。" +
-                $" CPU {before.SystemCpu:F1}% → {after.SystemCpu:F1}%。";
-            if (exited < targets.Length) ResourceStatus.Text += " 请查看应用是否正在等待保存确认或仍在托盘运行。";
+            await CloseResourceApps(before, targets);
         });
     }
+
+    private async Task CloseResourceApps(ResourceSample before, ResourceProcess[] targets)
+    {
+        ResourceStatus.Text = "正在请求关闭应用窗口…";
+        int sent = targets.Count(TryCloseResourceWindow);
+        DateTime deadline = DateTime.UtcNow.AddSeconds(4);
+        while (DateTime.UtcNow < deadline && targets.Any(IsSameResourceProcess)) await Task.Delay(250);
+        int exited = targets.Count(item => !IsSameResourceProcess(item));
+        var after = await MeasureResources();
+        ShowResourceSample(after);
+        ResourceStatus.Text += $"\n处理应用：{string.Join("、", targets.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase))}。" +
+            $" 已发送 {sent} 个关闭请求，{exited}/{targets.Length} 个已退出。" +
+            $" 可用内存 {AsGiB(before.AvailableBytes):F2} → {AsGiB(after.AvailableBytes):F2} GiB。" +
+            $" CPU {before.SystemCpu:F1}% → {after.SystemCpu:F1}%。";
+        if (exited < targets.Length) ResourceStatus.Text += " 请查看应用是否正在等待保存确认或仍在托盘运行。";
+}
 
     private async Task RunResourceAction(Func<Task> action)
     {
         if (_resourceActionRunning) return;
         _resourceActionRunning = true;
+        ResourceRelease.IsEnabled = false;
         ResourceRefresh.IsEnabled = false;
         ResourceGrid.IsEnabled = false;
         UpdateResourceSelection();
@@ -104,6 +128,7 @@ public partial class MainWindow
         finally
         {
             _resourceActionRunning = false;
+            ResourceRelease.IsEnabled = true;
             ResourceRefresh.IsEnabled = true;
             ResourceGrid.IsEnabled = true;
             UpdateResourceSelection();
@@ -156,7 +181,7 @@ public partial class MainWindow
                     TimeSpan cpu = TimeSpan.Zero;
                     try { start = process.StartTime.ToUniversalTime().Ticks; cpu = process.TotalProcessorTime; }
                     catch (Win32Exception) { }
-                    bool canClose = start != 0 && ClosableResourceApps.Contains(name) &&
+                    bool canClose = start != 0 && !ProtectedResourceApps.Contains(name) && ClosableResourceApps.Contains(name) &&
                         process.SessionId == session && process.MainWindowHandle != IntPtr.Zero;
                     list[process.Id] = new ResourceProcess(process.Id, name, start, cpu, process.PrivateMemorySize64, canClose);
                 }
@@ -172,7 +197,7 @@ public partial class MainWindow
         {
             using var process = Process.GetProcessById(item.Id);
             using var current = Process.GetCurrentProcess();
-            return ClosableResourceApps.Contains(item.Name) && MatchesResourceProcess(process, item) &&
+            return !ProtectedResourceApps.Contains(item.Name) && ClosableResourceApps.Contains(item.Name) && MatchesResourceProcess(process, item) &&
                 process.SessionId == current.SessionId && process.CloseMainWindow();
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or ArgumentException) { return false; }

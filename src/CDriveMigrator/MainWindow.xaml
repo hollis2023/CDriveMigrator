@@ -1,7 +1,7 @@
 <Window x:Class="CDriveMigrator.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="C盘迁移助手 v0.1.13（MVP）" Height="760" Width="1200" MinHeight="560" MinWidth="900"
+        Title="C盘迁移助手 v0.1.14（MVP）" Height="760" Width="1200" MinHeight="560" MinWidth="900"
         Icon="pack://application:,,,/Assets/app.ico" WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="13">
     <Window.Resources>
         <Style x:Key="HintText" TargetType="TextBlock">
@@ -369,12 +369,13 @@
                 <DockPanel Margin="6">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <WrapPanel>
+                            <Button x:Name="ResourceRelease" Content="一键释放资源" Click="ResourceRelease_Click" FontWeight="SemiBold" />
                             <Button x:Name="ResourceRefresh" Content="测量当前占用" Click="ResourceRefresh_Click" />
                             <Button x:Name="ResourceSelectClosable" Content="一键勾选可关闭应用" Click="ResourceSelectClosable_Click" IsEnabled="False" />
                             <Button x:Name="ResourceOptimize" Content="关闭所选应用" Click="ResourceOptimize_Click" IsEnabled="False" FontWeight="SemiBold" />
                             <TextBlock x:Name="ResourceSelectionCount" Text="已勾选 0 项" VerticalAlignment="Center" Margin="8,0,0,0" />
                         </WrapPanel>
-                        <TextBlock Text="测量后可一键勾选，也可逐项取消。保存工作后，点击「关闭所选应用」并确认。" TextWrapping="Wrap" Margin="0,4" />
+                        <TextBlock Text="请先保存工作。一键释放资源会直接请求关闭支持的浏览器、办公、聊天和同步应用窗口。需要保留部分应用时，请先测量再勾选。" TextWrapping="Wrap" Margin="0,4" />
                         <TextBlock x:Name="ResourceStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
                     <DataGrid x:Name="ResourceGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
